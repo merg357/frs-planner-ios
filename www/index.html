@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FRS Planner — Florida Retirement</title>
+<style>
+/* ===== Mergify Design Standard v1 — kit tokens (verbatim) ===== */
+/* Mergify Design Standard v1 — tokens.css
+   Single source of design tokens for HTML/WebView apps and web artifacts.
+   Dark-first: dark palette is the default; light is an explicit opt-in via
+   [data-theme="light"] on <html>. Never hard-code colors/spacing in app CSS —
+   reference these variables. Values follow Material 3 roles + M3 Expressive
+   shape/type direction, hand-tuned for Jim's dark premium apps (PepVault pilot).
+   Source basis: https://m3.material.io (color roles, type scale, shape scale,
+   motion tokens) — see ../../RESEARCH.md. */
+
+:root {
+  /* ---- Color (dark-first, M3 roles) ---- */
+  --bg:            #0b1017;  /* background */
+  --surface:       #111927;  /* surface */
+  --surface-1:     #16202f;  /* surface-container-low */
+  --surface-2:     #1b2839;  /* surface-container */
+  --surface-3:     #22334a;  /* surface-container-high */
+  --on-surface:    #e6eef7;  /* on-surface */
+  --on-variant:    #9db0c5;  /* on-surface-variant */
+  --outline:       #2c3e55;  /* outline-variant */
+  --primary:       #2dd4bf;  /* teal accent (fleet accent) */
+  --primary-ink:   #062a26;  /* text on primary */
+  --primary-dim:   rgba(45, 212, 191, .14);
+  --accent-grad:   linear-gradient(135deg, #14b8a6, #2dd4bf 55%, #67e8f9);
+  --success:       #34d399;
+  --warning:       #fbbf24;
+  --danger:        #f87171;
+  --danger-dim:    rgba(248, 113, 113, .13);
+  --scrim:         rgba(3, 7, 12, .62);
+
+  /* ---- Spacing (4pt scale) ---- */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+  --page-pad: var(--sp-4);
+  --tap-min: 44px; /* minimum touch target */
+
+  /* ---- Radius (M3 shape scale, Expressive leans larger) ---- */
+  --r-xs: 4px; --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
+  --r-xl: 20px; --r-2xl: 28px; --r-full: 999px;
+
+  /* ---- Elevation (shadow levels 1–3, dark-tuned) ---- */
+  --el-1: 0 1px 2px rgba(0,0,0,.35), 0 1px 6px rgba(0,0,0,.22);
+  --el-2: 0 4px 10px rgba(0,0,0,.38), 0 2px 4px rgba(0,0,0,.25);
+  --el-3: 0 10px 28px rgba(0,0,0,.5),  0 4px 8px rgba(0,0,0,.3);
+
+  /* ---- Type scale (M3 roles, system font stack — offline safe) ---- */
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+  --fs-display: 28px; --lh-display: 34px;
+  --fs-title:   20px; --lh-title:   26px;
+  --fs-heading: 16px; --lh-heading: 22px;
+  --fs-body:    15px; --lh-body:    21px;
+  --fs-label:   13px; --lh-label:   18px;
+  --fs-caption: 12px; --lh-caption: 16px;
+
+  /* ---- Motion ----
+     Durations follow M3: short 50–200ms (micro), medium 250–400ms (screens),
+     long 450–600ms (large surfaces). Product UI in this fleet: stay ≤300ms
+     except sheets/hero moments. Animate transform + opacity ONLY. */
+  --dur-1: 90ms;   /* press feedback */
+  --dur-2: 160ms;  /* chips, toggles, small fades */
+  --dur-3: 240ms;  /* screen transitions, list items */
+  --dur-4: 320ms;  /* sheets, container transforms */
+  --dur-5: 480ms;  /* hero / success moments only */
+  /* M3 easings (official web conversions, m3.material.io/styles/motion) */
+  --ease-standard:        cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized:      cubic-bezier(0.2, 0, 0, 1);
+  --ease-emph-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-emph-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  /* Spring approximations. True M3 Expressive springs are physics
+     (spatial default: dampingRatio 0.8 / stiffness 380; fast: 0.6 / 800) —
+     CSS cannot run them, so these cubic-beziers approximate the feel:
+     a slight overshoot for spatial moves, none for fades/color. */
+  --ease-spring:        cubic-bezier(0.34, 1.35, 0.44, 1);  /* spatial, gentle overshoot */
+  --ease-spring-snappy: cubic-bezier(0.3, 1.6, 0.5, 1);     /* fast spatial */
+  --ease-out:           cubic-bezier(0, 0, 0.2, 1);
+  --ease-in-out:        cubic-bezier(0.4, 0, 0.2, 1);
+
+  --nav-h: 64px; /* fixed bottom navigation height */
+}
+
+[data-theme="light"] {
+  --bg: #f4f7fa; --surface: #ffffff; --surface-1: #eef3f8;
+  --surface-2: #e5edf4; --surface-3: #d9e4ef;
+  --on-surface: #12202f; --on-variant: #4d627a; --outline: #c3d2e0;
+  --primary: #0d9488; --primary-ink: #ffffff;
+  --primary-dim: rgba(13, 148, 136, .12);
+  --scrim: rgba(18, 32, 47, .45);
+  --el-1: 0 1px 2px rgba(18,32,47,.08), 0 1px 6px rgba(18,32,47,.06);
+  --el-2: 0 4px 10px rgba(18,32,47,.1), 0 2px 4px rgba(18,32,47,.07);
+  --el-3: 0 10px 28px rgba(18,32,47,.16), 0 4px 8px rgba(18,32,47,.09);
+}
+
+/* ---- FRS Planner token overrides (app seed: FRS gold) ----
+   --accent2 is the app's second accent (headline figures), aligned to the
+   fleet teal value; --banner-ink preserves the original banner contrast
+   text color, as a token. */
+:root{color-scheme:dark;
+  --primary:#f0b429; --primary-ink:#1a1405;
+  --accent-grad:linear-gradient(135deg, #d97706, #f0b429 55%, #fcd34d);
+  --accent2:#2dd4bf;
+  --header-grad:linear-gradient(160deg, #3a2c07, #141b26 65%, #0f1a24);
+  --warning-dim:rgba(251, 191, 36, .12);
+  --banner-ink:#ffe9a8;
+  --fs-input:16px}
+
+/* ===== kit motion.css (verbatim, incl. reduced-motion gate) ===== */
+/* Mergify Design Standard v1 — motion.css
+   Rules (non-negotiable):
+   1. Animate transform + opacity ONLY (compositor-friendly, 60fps).
+      Never animate width/height/top/left/margin in product UI.
+   2. Every animation below is disabled by the prefers-reduced-motion block
+      at the bottom. That block is part of the standard — never ship
+      motion.css without it.
+   3. Durations/easings come from tokens.css. No ad-hoc timings. */
+
+.screen { animation: screen-in var(--dur-3) var(--ease-emph-decelerate) both; }
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.screen-exit { animation: screen-out var(--dur-2) var(--ease-emph-accelerate) both; }
+@keyframes screen-out {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-6px); }
+}
+
+/* Card / list item entrance (stagger by setting --i per item in JS/HTML) */
+.rise { animation: rise var(--dur-3) var(--ease-emph-decelerate) both;
+        animation-delay: calc(var(--i, 0) * 35ms); }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px) scale(.99); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* List item states used by the FLIP animator (transitions.js) */
+.flip-item { transition: transform var(--dur-3) var(--ease-spring),
+                        opacity  var(--dur-2) var(--ease-standard); }
+.flip-enter { opacity: 0; transform: translateY(10px) scale(.98); }
+.flip-leave { opacity: 0; transform: scale(.96); position: absolute; }
+
+/* Press feedback: every tappable gets this class or is a .btn/.chip */
+.pressable { transition: transform var(--dur-1) var(--ease-out),
+                         opacity var(--dur-1) var(--ease-out); }
+.pressable:active { transform: scale(.97); opacity: .88; }
+
+/* Chip / toggle selection */
+.chip { transition: background-color var(--dur-2) var(--ease-standard),
+                    color var(--dur-2) var(--ease-standard),
+                    transform var(--dur-1) var(--ease-out); }
+.chip:active { transform: scale(.95); }
+
+/* Progress / depletion bar: JS sets --val (0–100); width is set via
+   transform scaleX so we never animate width. Bar element is full-width,
+   transform-origin left. */
+.bar-fill { transform-origin: left center;
+            transition: transform var(--dur-4) var(--ease-spring),
+                        background-color var(--dur-3) var(--ease-standard); }
+
+/* Count-up numbers get a subtle pop when the value changes */
+.pop { animation: pop var(--dur-3) var(--ease-spring) both; }
+@keyframes pop {
+  0% { transform: scale(1); } 40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+/* Skeleton shimmer (loading placeholders). Transform-only shimmer:
+   a highlight band translating across a muted block. */
+.skeleton { position: relative; overflow: hidden; background: var(--surface-2);
+            border-radius: var(--r-md); min-height: 18px; }
+.skeleton::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 30%,
+    rgba(255,255,255,.08) 50%, transparent 70%);
+  transform: translateX(-100%); animation: shimmer 1.3s var(--ease-in-out) infinite; }
+@keyframes shimmer { to { transform: translateX(100%); } }
+
+/* Success check: draw-in circle + tick (SVG stroke-dashoffset is a paint
+   property, used ONLY for this one signature mark — keep it small). */
+.success-check { width: 56px; height: 56px; }
+.success-check circle, .success-check path {
+  fill: none; stroke: var(--success); stroke-width: 3; stroke-linecap: round;
+  stroke-linejoin: round; }
+.success-check circle { stroke-dasharray: 151; stroke-dashoffset: 151;
+  animation: draw var(--dur-4) var(--ease-out) forwards; }
+.success-check path { stroke-dasharray: 40; stroke-dashoffset: 40;
+  animation: draw var(--dur-3) var(--dur-2) var(--ease-out) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* View Transitions API (transitions.js uses document.startViewTransition).
+   Same-document transitions are Baseline 2025 (Chrome 111+, Safari 18+,
+   Firefox 144+). Fallback without the API = instant swap, still correct. */
+::view-transition-old(root) { animation: vt-out var(--dur-2) var(--ease-emph-accelerate) both; }
+::view-transition-new(root) { animation: vt-in var(--dur-3) var(--ease-emph-decelerate) both; }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes vt-in  { from { opacity: 0; transform: translateY(10px); } }
+
+/* Sheet entrance */
+.sheet { animation: sheet-in var(--dur-4) var(--ease-spring) both; }
+@keyframes sheet-in {
+  from { opacity: .6; transform: translateY(48px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.toast { animation: toast-in var(--dur-3) var(--ease-spring) both; }
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(16px) scale(.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ---- MANDATORY reduced-motion gate — do not remove ---- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+}
+/* ===== FRS Planner app CSS — kit tokens only ===== */
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;font-family:var(--font);background:var(--bg);color:var(--on-surface);
+  line-height:1.45;font-size:var(--fs-body)}
+.wrap{max-width:720px;margin:0 auto;padding:var(--sp-4) var(--sp-4)
+  calc(var(--nav-h) + var(--sp-6) + env(safe-area-inset-bottom, 0px))}
+header{padding:var(--sp-4);background:var(--header-grad);
+  border:1px solid var(--outline);border-radius:var(--r-xl);box-shadow:var(--el-1)}
+h1{font-size:var(--fs-display);line-height:var(--lh-display);letter-spacing:-.02em;margin:0 0 2px;
+  display:flex;align-items:center;gap:var(--sp-3)}
+h1 svg{width:30px;height:30px;color:var(--primary);flex:none}
+.tag{color:var(--primary);font-weight:600;margin:0 0 4px}
+.sub{color:var(--on-variant);font-size:var(--fs-label);margin:0}
+.banner{background:var(--warning-dim);border:1px solid var(--warning);color:var(--banner-ink);
+  border-radius:var(--r-lg);padding:10px 12px;font-size:var(--fs-label);margin:var(--sp-4) 0}
+.card{background:var(--surface-1);border:1px solid var(--outline);border-radius:var(--r-xl);
+  padding:var(--sp-4);margin:var(--sp-4) 0;box-shadow:var(--el-1);scroll-margin-top:var(--sp-3);
+  animation:rise var(--dur-3) var(--ease-emph-decelerate) both}
+.card h2{font-size:var(--fs-title);line-height:var(--lh-title);margin:0 0 4px}
+.card h3{font-size:var(--fs-heading);line-height:var(--lh-heading);margin:14px 0 4px}
+.hint{color:var(--on-variant);font-size:var(--fs-label);margin:2px 0 10px}
+label{display:block;font-size:var(--fs-label);color:var(--on-variant);font-weight:600;margin:10px 0 4px}
+input,select{width:100%;padding:11px;border-radius:var(--r-md);border:1px solid var(--outline);
+  background:var(--surface-2);color:var(--on-surface);font-size:var(--fs-input);min-height:var(--tap-min);
+  transition:border-color var(--dur-2) var(--ease-standard)}
+select{line-height:1.45;min-height:46px}
+input:focus,select:focus{outline:2px solid var(--primary);outline-offset:1px;border-color:transparent}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:inline-block;width:100%;padding:12px;border:none;border-radius:var(--r-full);
+  background:var(--accent-grad);color:var(--primary-ink);font-size:var(--fs-body);font-weight:700;
+  cursor:pointer;margin:8px 0;min-height:var(--tap-min);
+  transition:transform var(--dur-1) var(--ease-out), opacity var(--dur-1) var(--ease-out)}
+.btn.secondary{background:var(--surface-2);color:var(--on-surface);border:1px solid var(--outline)}
+.btn:active{transform:scale(.97);opacity:.9}
+.seg{display:flex;gap:8px;margin:14px 0 0}
+.seg button{flex:1;padding:12px;border-radius:var(--r-full);border:1px solid var(--outline);
+  background:var(--surface-2);color:var(--on-variant);font-size:var(--fs-body);font-weight:700;
+  cursor:pointer;min-height:var(--tap-min);
+  transition:background-color var(--dur-2) var(--ease-standard), color var(--dur-2) var(--ease-standard),
+              transform var(--dur-1) var(--ease-out)}
+.seg button:active{transform:scale(.97)}
+.seg button.on{background:var(--accent-grad);color:var(--primary-ink);border-color:transparent}
+.big{font-size:var(--fs-display);line-height:var(--lh-display);font-weight:800;color:var(--accent2);margin:2px 0}
+.big2{font-size:22px;font-weight:700;margin:2px 0}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;
+  border-bottom:1px solid var(--outline);font-size:var(--fs-body)}
+.kv:last-child{border-bottom:none}
+.kv b{text-align:right;white-space:nowrap}
+.warn{color:var(--danger);font-weight:700;font-size:var(--fs-label);min-height:18px}
+.ok{color:var(--accent2)}
+.note{background:var(--surface-2);border-radius:var(--r-md);padding:10px 12px;
+  font-size:var(--fs-label);color:var(--on-variant);margin:10px 0}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--outline)}
+.chk:last-child{border-bottom:none}
+.chk input{width:22px;height:22px;flex:0 0 22px;margin-top:2px;accent-color:var(--primary)}
+.chk span{font-size:var(--fs-body)}
+.hidden{display:none !important}
+footer{color:var(--on-variant);font-size:12.5px;padding:10px 4px}
+footer p{margin:6px 0}
+.sal-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sal-grid label{margin:4px 0 2px}
+.sheet-close{margin-top:var(--sp-2)}
+
+/* FIXED bottom navigation — kit standard: max 5 slots, flex:1, icon over
+   label, no horizontal scrolling. A 5th "More" slot opens the sheet. */
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;
+  height:calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+  padding-bottom:env(safe-area-inset-bottom, 0px);
+  background:color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--outline);display:flex}
+.bottom-nav button{flex:1 1 0;min-width:0;appearance:none;background:none;border:0;
+  color:var(--on-variant);font:inherit;font-size:11px;font-weight:600;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:6px 4px;min-height:0;border-radius:0;
+  transition:color var(--dur-2) var(--ease-standard), transform var(--dur-1) var(--ease-out)}
+.bottom-nav button:active{transform:scale(.94)}
+.bottom-nav button svg{width:23px;height:23px;flex:none}
+.bottom-nav button.on,.bottom-nav button.active{color:var(--primary)}
+.bottom-nav button .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* Bottom sheet + scrim (kit) */
+.scrim{position:fixed;inset:0;z-index:40;background:var(--scrim);
+  display:flex;align-items:flex-end;justify-content:center;
+  animation:scrim-in var(--dur-2) var(--ease-standard) both}
+@keyframes scrim-in{from{opacity:0}to{opacity:1}}
+.scrim[hidden]{display:none}
+.sheet{background:var(--surface-1);width:100%;max-width:640px;max-height:86dvh;
+  overflow-y:auto;border-radius:var(--r-2xl) var(--r-2xl) 0 0;padding:var(--sp-5);
+  display:flex;flex-direction:column;gap:var(--sp-4);box-shadow:var(--el-3)}
+.sheet .grab{width:40px;height:4px;border-radius:var(--r-full);background:var(--outline);margin:0 auto}
+.sheet h3{font-size:var(--fs-heading);line-height:var(--lh-heading)}
+.sheet-item{display:flex;align-items:center;gap:var(--sp-3);width:100%;text-align:left;
+  background:var(--surface-2);color:var(--on-surface);border:1px solid var(--outline);
+  border-radius:var(--r-lg);padding:var(--sp-3) var(--sp-4);font:inherit;font-weight:600;
+  cursor:pointer;min-height:var(--tap-min);
+  transition:transform var(--dur-1) var(--ease-out), background-color var(--dur-2) var(--ease-standard)}
+.sheet-item:active{transform:scale(.97)}
+.sheet-item svg{width:22px;height:22px;flex:none;color:var(--primary)}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5H3z"/><path d="M3 22h18"/><path d="M6 18v-7"/><path d="M10 18v-7"/><path d="M14 18v-7"/><path d="M18 18v-7"/></svg>FRS Planner</h1>
+    <p class="tag">Florida Retirement — after the last shift, be ready.</p>
+    <p class="sub">Estimate your FRS Pension Plan benefit, compare retirement scenarios, and count down your DROP. Private and on-device only: no account, no login, nothing leaves this phone.</p>
+  </header>
+
+  <div class="banner"><strong>Estimates only.</strong> Everything here is an unofficial estimate based on the figures you enter — not financial advice, and not affiliated with the Florida Retirement System, MyFRS, the Division of Retirement, or the State of Florida. Your official benefit is determined solely by the Division of Retirement. Confirm your numbers with the Division before making retirement decisions.</div>
+
+  <section class="card" id="profileCard">
+    <h2>1 · Your profile</h2>
+    <p class="hint">Stored only in this browser. Start anywhere — every result updates as you type.</p>
+    <label for="p-enroll">Date you first enrolled in FRS</label>
+    <input type="date" id="p-enroll">
+    <p class="hint" id="p-tier">Tier: enter your enrollment date. Enrolled before July 1, 2011 = Tier I (AFC uses your highest 5 fiscal years, vesting 6 years). Enrolled on or after July 1, 2011 = Tier II (highest 8 fiscal years, vesting 8 years).</p>
+    <label for="p-class">Membership class</label>
+    <select id="p-class">
+      <option value="SR" selected>Special Risk (fire / law enforcement / corrections / EMS)</option>
+      <option value="REG">Regular Class</option>
+    </select>
+    <div class="row">
+      <div>
+        <label for="p-sr">Years of Special Risk service</label>
+        <input type="number" id="p-sr" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 22">
+      </div>
+      <div>
+        <label for="p-reg">Years of Regular service</label>
+        <input type="number" id="p-reg" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 3">
+      </div>
+    </div>
+    <p class="hint">Split your service if you have both kinds. Special Risk years accrue at 3.00% per year; Regular years at 1.60% per year (Option 1 formula).</p>
+    <label for="p-dob">Date of birth (optional — used only for the eligibility display)</label>
+    <input type="date" id="p-dob">
+    <h3>Normal-retirement eligibility (estimated, from what you entered)</h3>
+    <div id="elig-out" class="note">Enter your service years to see where you stand.</div>
+  </section>
+
+  <section class="card" id="afcCard">
+    <h2>2 · Average Final Compensation (AFC)</h2>
+    <p class="hint">AFC is the average of your highest fiscal years of pay (July–June). Either type a known AFC directly, or use the salary helper and the app will average the highest years for your tier. If you enter salaries, the helper result is used.</p>
+    <label for="afc-direct">AFC — enter directly ($ per year)</label>
+    <input type="number" id="afc-direct" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 78000">
+    <h3>Salary helper</h3>
+    <p class="hint">Enter up to 8 annual salaries (any years — the app picks the highest 5 for Tier I, highest 8 for Tier II). AFC may include up to 500 hours of lump-sum annual leave if it was reported in those years — include it in a year's figure if it applies.</p>
+    <div class="sal-grid" id="sal-grid"></div>
+    <div class="kv"><span>AFC from helper</span><b id="afc-helper-out">—</b></div>
+    <div class="kv"><span>AFC used in calculations</span><b id="afc-used-out">—</b></div>
+  </section>
+
+  <div class="seg" role="tablist">
+    <button id="mode-acc" class="on" type="button">Accumulate</button>
+    <button id="mode-drop" type="button">In-DROP</button>
+  </div>
+
+  <div id="accSection">
+    <section class="card">
+      <h2>3 · Your estimated benefit — Option 1</h2>
+      <p class="hint">Option 1 is the maximum single-life monthly benefit: (years of service × percentage value) × AFC, divided by 12. Annual benefit is rounded to the nearest dollar, then divided by 12 for the monthly figure — the same presentation as the official MyFRS worked example.</p>
+      <div class="kv"><span>Annual benefit (Option 1)</span><b id="res-annual">—</b></div>
+      <p class="big" id="res-monthly">—</p>
+      <p class="hint" style="margin-top:-4px">estimated monthly benefit, Option 1</p>
+      <div class="kv"><span>How it's figured</span><b id="res-formula">—</b></div>
+      <div class="kv"><span>Health Insurance Subsidy (HIS)</span><b id="res-his">—</b></div>
+      <div class="kv"><span>Estimated total monthly (benefit + HIS)</span><b id="res-total">—</b></div>
+      <p class="hint">HIS estimate: $7.50 per year of creditable service completed at retirement, minimum $45/month, maximum $225/month (§112.363). Service freezes at DROP entry, so DROP years do not add to HIS. Eligibility rules for HIS itself apply — confirm with the Division of Retirement.</p>
+      <label for="acc-cola">COLA assumption (% per year) — your own assumption, not a promise</label>
+      <input type="number" id="acc-cola" inputmode="decimal" step="0.1" value="0">
+      <p class="hint" id="res-cola">COLA (cost-of-living adjustment) depends on your service history and the law in effect when you retire — the app does not calculate your statutory COLA. Set your own assumption above (default 0%) to see what it would mean over time; treat it as a planning what-if only.</p>
+      <div class="note"><strong>Options 2, 3 and 4:</strong> those reductions are actuarial and specific to you and your beneficiary, so this app does not estimate them. For Option 2–4 estimates, use the official MyFRS estimator at <strong>myfrs.com</strong> or contact the Division of Retirement.</div>
+    </section>
+
+    <section class="card">
+      <h2>4 · Scenario compare — stay longer, get more?</h2>
+      <p class="hint">Compare two different total Special Risk service lengths at the same AFC you entered above. In real life your AFC would usually change too — this isolates what the extra years alone are worth.</p>
+      <div class="row">
+        <div>
+          <label for="scen-a">Scenario A — Special Risk years</label>
+          <input type="number" id="scen-a" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 25">
+        </div>
+        <div>
+          <label for="scen-b">Scenario B — Special Risk years</label>
+          <input type="number" id="scen-b" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 28">
+        </div>
+      </div>
+      <div id="scen-out" class="note">Enter both scenarios to see the difference.</div>
+    </section>
+  </div>
+
+  <div id="dropSection" class="hidden">
+    <section class="card">
+      <h2>5 · DROP projection &amp; countdown</h2>
+      <p class="hint">In DROP your service and AFC are frozen, and your monthly benefit is deposited into the FRS Trust Fund instead of being paid to you. Deposits earn an effective annual interest rate (default 4.00% for new entrants, per the official FRS DROP Guide, 2026 Edition), compounded monthly on the prior month's balance. A month's deposit earns no interest in its first month, and interest stops in the month participation ends.</p>
+      <label for="d-begin">DROP begin date</label>
+      <input type="date" id="d-begin">
+      <label for="d-monthly">Monthly benefit deposited ($)</label>
+      <input type="number" id="d-monthly" inputmode="decimal" min="0" step="0.01" placeholder="e.g. 5000">
+      <button class="btn secondary" id="d-carry" type="button">Use my Accumulate monthly benefit</button>
+      <div class="row">
+        <div>
+          <label for="d-months">Months you plan to stay in DROP</label>
+          <input type="number" id="d-months" inputmode="numeric" min="0" step="1" placeholder="e.g. 60">
+        </div>
+        <div>
+          <label for="d-rate">Interest rate — effective annual %</label>
+          <input type="number" id="d-rate" inputmode="decimal" step="0.01" value="4.00">
+        </div>
+      </div>
+      <p class="hint">Maximum participation is 96 calendar months from your DROP begin date. If your DROP begin date was on or before June 30, 2023, your rate may be the older 1.30% — change the rate above to match your own DROP paperwork.</p>
+      <p class="warn" id="d-warn"></p>
+      <div class="kv"><span>Planned DROP end date</span><b id="drop-end">—</b></div>
+      <div class="kv"><span>Countdown from today</span><b id="drop-count">—</b></div>
+      <div class="kv"><span>Estimated balance today</span><b id="drop-today">—</b></div>
+      <p class="big" id="drop-lump">—</p>
+      <p class="hint" style="margin-top:-4px">projected DROP lump sum at your planned end</p>
+      <div class="kv"><span>Total deposits (your benefits)</span><b id="drop-deposits">—</b></div>
+      <div class="kv"><span>Projected interest earned</span><b id="drop-interest">—</b></div>
+      <p class="hint">Projection only — your actual balance is the one on your DROP statements from the Division of Retirement.</p>
+    </section>
+
+    <section class="card">
+      <h2>6 · DROP exit checklist</h2>
+      <p class="hint">Built from the termination steps in the official FRS DROP Guide (2026 Edition). Your checkmarks are saved on this device.</p>
+      <div id="checklist">
+        <label class="chk"><input type="checkbox" id="chk-terminateAll" data-key="terminateAll"><span><strong>Terminate ALL FRS employment</strong> — including temporary, OPS, and adjunct positions, whether reported or not. You must be fully off every FRS employer's payroll to end DROP.</span></label>
+        <label class="chk"><input type="checkbox" id="chk-dpTerm" data-key="dpTerm"><span><strong>Form DP-Term completed</strong> — the DROP Termination Notification, completed by you and your employer, confirming your termination.</span></label>
+        <label class="chk"><input type="checkbox" id="chk-dpPayt" data-key="dpPayt"><span><strong>Choose your payout on Form DP-PAYT</strong> — lump sum, direct rollover to an eligible plan/IRA, or a combination of both. Payout begins the month after your termination is verified.</span></label>
+        <label class="chk"><input type="checkbox" id="chk-withholding" data-key="withholding"><span><strong>Know the lump-sum tax rule</strong> — a lump sum paid directly to you has 20% federal income tax withheld. A direct rollover avoids that withholding. (General information, not tax advice.)</span></label>
+        <label class="chk"><input type="checkbox" id="chk-sixtyDay" data-key="sixtyDay"><span><strong>Decide within 60 days</strong> — if no DP-PAYT choice is received within 60 days of termination, the default applies: your DROP account is paid as a lump sum, mailed to you with 20% withheld.</span></label>
+        <label class="chk"><input type="checkbox" id="chk-noReentry" data-key="noReentry"><span><strong>Early exit is final</strong> — you may terminate DROP early, but once you leave DROP you can never re-enter it.</span></label>
+        <label class="chk"><input type="checkbox" id="chk-payroll" data-key="payroll"><span><strong>Confirm your retired payroll start</strong> — once you are on the retired payroll, your monthly pension is payable on the last working day of each month.</span></label>
+      </div>
+      <p class="hint" id="chk-count"></p>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Backup &amp; export — your numbers, your device</h2>
+    <p class="hint">Everything is stored only in this browser's local storage. Export a backup file regularly and keep it somewhere safe — clearing browser data erases the app data with it.</p>
+    <button class="btn" id="bk-export" type="button">⬇ Export full backup (JSON)</button>
+    <label for="bk-file">Restore from a backup file</label>
+    <input type="file" id="bk-file" accept=".json,application/json">
+    <button class="btn secondary" id="bk-import" type="button">Restore selected backup</button>
+    <p class="hint" id="bk-msg"></p>
+    <button class="btn secondary" id="bk-clear" type="button">Erase everything and start over</button>
+  </section>
+
+  <footer>
+    <p><strong>Estimates only — not financial advice.</strong> This prototype provides unofficial estimates for planning only, based on the figures you enter. It is not affiliated with the Florida Retirement System, MyFRS, the Florida Division of Retirement, the State Board of Administration, or the State of Florida. Your official benefit, DROP balance, and HIS amount are determined solely by the Division of Retirement — verify at myfrs.com or with the Division before acting.</p>
+    <p>Figures coded from verified official sources (see the project verification notes): FRS Pension Plan Option 1 formula and percentage values (Special Risk 3.00%, Regular 1.60%) and AFC highest-5 / highest-8 fiscal years by enrollment tier — MyFRS. DROP interest 4.00% effective annual, compounded monthly, 96-month maximum — FRS DROP Guide, 2026 Edition. HIS $7.50 per year of service, $45 minimum, $225 maximum — Florida Statutes §112.363. COLA is shown only as your own editable assumption, never as a calculated entitlement.</p>
+    <p>FRS Planner prototype — Mergify Studios. Starts empty; every number on this page came from what you typed.</p>
+  </footer>
+</div>
+
+<script>
+/* ===== Pure calculation core (no DOM) — figures per VERIFICATION-FRS.md =====
+   Sources: MyFRS benefit formula + worked example; FRS DROP Guide 2026 Ed.;
+   Fla. Stat. §112.363 HIS. Option 1 only. */
+var FRScalc = (function(){
+  var SR_RATE = 0.0300, REG_RATE = 0.0160;
+  var HIS_PER_YEAR = 7.50, HIS_MIN = 45, HIS_MAX = 225;
+  var DROP_MAX_MONTHS = 96;
+
+  function tierFor(enrollDateStr){
+    if(!enrollDateStr) return null;
+    // Enrolled before July 1, 2011 => Tier I; on/after => Tier II
+    return enrollDateStr < "2011-07-01" ? 1 : 2;
+  }
+  function afcWindow(tier){ return tier === 1 ? 5 : 8; }
+  function afcFromSalaries(salaries, tier){
+    var nums = [];
+    for(var i=0;i<salaries.length;i++){ var v = parseFloat(salaries[i]); if(isFinite(v) && v > 0) nums.push(v); }
+    if(!nums.length) return null;
+    nums.sort(function(a,b){ return b-a; });
+    var take = nums.slice(0, afcWindow(tier));
+    var sum = 0; for(var j=0;j<take.length;j++) sum += take[j];
+    return { afc: sum / take.length, yearsUsed: take.length, window: afcWindow(tier) };
+  }
+  // Option 1: annual rounded to nearest dollar (MyFRS presentation), monthly = annual/12
+  function benefit(srYears, regYears, afc){
+    if(!(afc > 0)) return null;
+    var sr = Math.max(0, srYears || 0), rg = Math.max(0, regYears || 0);
+    var pct = sr * SR_RATE + rg * REG_RATE;
+    var annual = Math.round(pct * afc);
+    return { pct: pct, annual: annual, monthly: annual / 12 };
+  }
+  function his(totalYearsAtRetirement){
+    var y = Math.max(0, totalYearsAtRetirement || 0);
+    var amt = y * HIS_PER_YEAR;
+    if(amt < HIS_MIN) amt = HIS_MIN;
+    if(amt > HIS_MAX) amt = HIS_MAX;
+    return amt;
+  }
+  function monthlyRateFromEffectiveAnnual(ratePct){
+    return Math.pow(1 + (ratePct || 0) / 100, 1/12) - 1;
+  }
+  // Interest on prior month's balance, then this month's deposit is added
+  // (a deposit earns no interest in its first month).
+  function dropBalance(monthlyDeposit, months, ratePct, startBalance){
+    var i = monthlyRateFromEffectiveAnnual(ratePct);
+    var bal = startBalance || 0;
+    var m = Math.max(0, Math.floor(months || 0));
+    for(var k=0;k<m;k++){ bal = bal * (1 + i) + (monthlyDeposit || 0); }
+    return bal;
+  }
+  function dropProjection(monthlyDeposit, months, ratePct){
+    var m = Math.max(0, Math.floor(months || 0));
+    var lump = dropBalance(monthlyDeposit, m, ratePct, 0);
+    var deposits = (monthlyDeposit || 0) * m;
+    return { lump: lump, deposits: deposits, interest: lump - deposits, months: m };
+  }
+  function addMonths(dateStr, months){
+    if(!dateStr) return null;
+    var p = dateStr.split("-"); var y = +p[0], mo = +p[1]-1, d = +p[2];
+    var dt = new Date(y, mo + Math.floor(months || 0), d);
+    return dt;
+  }
+  function dateToStr(dt){
+    if(!dt) return "";
+    function pad(n){ return (n<10?"0":"")+n; }
+    return dt.getFullYear() + "-" + pad(dt.getMonth()+1) + "-" + pad(dt.getDate());
+  }
+  function ageOn(dobStr, onDate){
+    if(!dobStr) return null;
+    var p = dobStr.split("-"); var by = +p[0], bm = +p[1]-1, bd = +p[2];
+    var age = onDate.getFullYear() - by;
+    if(onDate.getMonth() < bm || (onDate.getMonth() === bm && onDate.getDate() < bd)) age--;
+    return age;
+  }
+  // Calendar months + remaining days + total days from `from` date to `to` date
+  function countdown(from, to){
+    var totalDays = Math.round((to - from) / 86400000);
+    if(totalDays <= 0) return { months: 0, days: 0, totalDays: totalDays, past: true };
+    var months = (to.getFullYear() - from.getFullYear()) * 12 + (to.getMonth() - from.getMonth());
+    var anchor = new Date(from.getFullYear(), from.getMonth() + months, from.getDate());
+    if(anchor > to){ months--; anchor = new Date(from.getFullYear(), from.getMonth() + months, from.getDate()); }
+    var days = Math.round((to - anchor) / 86400000);
+    return { months: months, days: days, totalDays: totalDays, past: false };
+  }
+  function wholeMonthsBetween(fromStr, toDate){
+    if(!fromStr) return 0;
+    var p = fromStr.split("-"); var y = +p[0], mo = +p[1]-1, d = +p[2];
+    var months = (toDate.getFullYear() - y) * 12 + (toDate.getMonth() - mo);
+    var anchor = new Date(y, mo + months, d);
+    if(anchor > toDate) months--;
+    return Math.max(0, months);
+  }
+  function eligibility(tier, cls, srYears, regYears, age){
+    var sr = Math.max(0, srYears || 0), rg = Math.max(0, regYears || 0);
+    var total = sr + rg;
+    var vestingYears = tier === 1 ? 6 : 8;
+    var vested = total >= vestingYears;
+    var out = { tier: tier, vestingYears: vestingYears, vested: vested, total: total, prongs: [] };
+    if(cls === "REG"){
+      var ageReq = tier === 1 ? 62 : 65;
+      var svcReq = tier === 1 ? 30 : 33;
+      out.prongs.push({ label: "Age " + ageReq + " and vested (" + vestingYears + " yrs)", met: (age !== null && age >= ageReq && vested) });
+      out.prongs.push({ label: svcReq + " years of service at any age", met: total >= svcReq });
+    } else {
+      var ageReqSR = tier === 1 ? 55 : 60;
+      var svcReqSR = tier === 1 ? 25 : 30;
+      out.prongs.push({ label: "Age " + ageReqSR + " and vested (" + vestingYears + " yrs)", met: (age !== null && age >= ageReqSR && vested) });
+      out.prongs.push({ label: svcReqSR + " years of Special Risk service at any age", met: sr >= svcReqSR });
+    }
+    out.eligible = out.prongs.some(function(p){ return p.met; });
+    return out;
+  }
+  return { SR_RATE: SR_RATE, REG_RATE: REG_RATE, HIS_PER_YEAR: HIS_PER_YEAR, HIS_MIN: HIS_MIN, HIS_MAX: HIS_MAX,
+           DROP_MAX_MONTHS: DROP_MAX_MONTHS, tierFor: tierFor, afcWindow: afcWindow, afcFromSalaries: afcFromSalaries,
+           benefit: benefit, his: his, monthlyRateFromEffectiveAnnual: monthlyRateFromEffectiveAnnual,
+           dropBalance: dropBalance, dropProjection: dropProjection, addMonths: addMonths, dateToStr: dateToStr,
+           ageOn: ageOn, countdown: countdown, wholeMonthsBetween: wholeMonthsBetween, eligibility: eligibility };
+})();
+</script>
+
+<script>
+/* ===== UI wiring + localStorage persistence (starts EMPTY) ===== */
+var LS_KEY = "frsPlanner.v1";
+function $(id){ return document.getElementById(id); }
+function num(id){ var v = parseFloat($(id).value); return isFinite(v) ? v : 0; }
+function fmt$(n, cents){
+  if(n === null || n === undefined || !isFinite(n)) return "—";
+  var s = Math.abs(n).toFixed(cents ? 2 : 0);
+  var parts = s.split("."); parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return (n < 0 ? "-$" : "$") + parts.join(".");
+}
+function today(){ var t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); }
+
+function defaultState(){
+  return { version: 1, mode: "accumulate",
+    profile: { enroll: "", cls: "SR", sr: "", reg: "", dob: "" },
+    afcDirect: "", salaries: ["","","","","","","",""],
+    cola: "0", scenA: "", scenB: "",
+    drop: { begin: "", monthly: "", months: "", rate: "4.00" },
+    checklist: {} };
+}
+var state = defaultState();
+function load(){
+  try{ var raw = localStorage.getItem(LS_KEY); if(raw){ var s = JSON.parse(raw); if(s && s.version === 1){ state = s;
+    if(!state.salaries || state.salaries.length !== 8) state.salaries = ["","","","","","","",""];
+    if(!state.checklist) state.checklist = {}; if(!state.drop) state.drop = defaultState().drop;
+    if(!state.profile) state.profile = defaultState().profile; } } }catch(e){}
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
+
+// Build the 8 salary inputs
+(function(){ var g = $("sal-grid"); var html = "";
+  for(var i=0;i<8;i++){ html += '<div><label for="sal-'+i+'">Annual salary '+(i+1)+'</label><input type="number" id="sal-'+i+'" inputmode="decimal" min="0" step="0.01" placeholder="$"></div>'; }
+  g.innerHTML = html; })();
+
+function tier(){ return FRScalc.tierFor(state.profile.enroll); }
+function effectiveAFC(){
+  var t = tier();
+  var helper = FRScalc.afcFromSalaries(state.salaries, t);
+  if(helper) return { afc: helper.afc, source: "helper", helper: helper };
+  var d = parseFloat(state.afcDirect);
+  if(isFinite(d) && d > 0) return { afc: d, source: "direct", helper: null };
+  return { afc: null, source: null, helper: null };
+}
+function currentBenefit(){
+  var a = effectiveAFC();
+  if(!a.afc) return null;
+  var b = FRScalc.benefit(parseFloat(state.profile.sr)||0, parseFloat(state.profile.reg)||0, a.afc);
+  return b;
+}
+
+function renderProfile(){
+  var t = tier();
+  if(!state.profile.enroll){ $("p-tier").textContent = "Tier: enter your enrollment date. Enrolled before July 1, 2011 = Tier I (AFC uses your highest 5 fiscal years, vesting 6 years). Enrolled on or after July 1, 2011 = Tier II (highest 8 fiscal years, vesting 8 years)."; }
+  else { $("p-tier").textContent = "Tier: you are Tier " + (t === 1 ? "I" : "II") + " — AFC uses your highest " + FRScalc.afcWindow(t) + " fiscal years; vesting at " + (t === 1 ? 6 : 8) + " years."; }
+  renderEligibility();
+}
+function renderEligibility(){
+  var el = $("elig-out");
+  var t = tier();
+  var sr = parseFloat(state.profile.sr)||0, rg = parseFloat(state.profile.reg)||0;
+  if(!t){ el.textContent = "Enter your enrollment date and service years to see where you stand."; return; }
+  if(sr + rg <= 0){ el.textContent = "Enter your service years to see where you stand."; return; }
+  var age = FRScalc.ageOn(state.profile.dob, today());
+  var e = FRScalc.eligibility(t, state.profile.cls, sr, rg, age);
+  var lines = [];
+  lines.push((state.profile.cls === "REG" ? "Regular Class" : "Special Risk") + ", Tier " + (t === 1 ? "I" : "II") + " · " + e.total + " total years entered · " + (e.vested ? "vested (" + e.vestingYears + "-year vesting met)" : "not yet vested (" + e.vestingYears + " years needed)"));
+  if(age !== null) lines.push("Age today: " + age + (state.profile.dob ? "" : ""));
+  else lines.push("Add your date of birth to check the age-based prong.");
+  for(var i=0;i<e.prongs.length;i++){ lines.push((e.prongs[i].met ? "✓ MET — " : "○ Not yet — ") + e.prongs[i].label); }
+  lines.push(e.eligible ? "On the figures entered, a normal-retirement prong is met (estimated — the Division of Retirement makes the official determination, and DROP entry also requires Pension Plan membership and normal-retirement eligibility)." : "No normal-retirement prong met yet on the figures entered (estimated).");
+  el.innerHTML = lines.map(function(x){ return "<div>" + x + "</div>"; }).join("");
+}
+function renderAFC(){
+  var t = tier();
+  var helper = FRScalc.afcFromSalaries(state.salaries, t);
+  $("afc-helper-out").textContent = helper ? fmt$(helper.afc, true) + "  (highest " + helper.yearsUsed + " of your entered years; Tier window " + helper.window + ")" : "—";
+  var a = effectiveAFC();
+  $("afc-used-out").textContent = a.afc ? fmt$(a.afc, true) + (a.source === "helper" ? "  (from salary helper)" : "  (entered directly)") : "—";
+}
+function renderAccumulate(){
+  var b = currentBenefit();
+  var sr = parseFloat(state.profile.sr)||0, rg = parseFloat(state.profile.reg)||0;
+  if(!b){ $("res-annual").textContent = "—"; $("res-monthly").textContent = "—"; $("res-formula").textContent = "Enter service years and an AFC above."; $("res-his").textContent = "—"; $("res-total").textContent = "—"; }
+  else{
+    $("res-annual").textContent = fmt$(b.annual, false);
+    $("res-monthly").textContent = fmt$(b.monthly, true) + " /mo";
+    var parts = [];
+    if(sr > 0) parts.push(sr + " SR yrs × 3.00%");
+    if(rg > 0) parts.push(rg + " Reg yrs × 1.60%");
+    $("res-formula").textContent = (parts.length ? parts.join(" + ") : "0 yrs") + " = " + (b.pct * 100).toFixed(2) + "% × AFC";
+    var his = FRScalc.his(sr + rg);
+    $("res-his").textContent = fmt$(his, true) + " /mo";
+    $("res-total").textContent = fmt$(b.monthly + his, true) + " /mo";
+  }
+  var cola = parseFloat(state.cola); if(!isFinite(cola)) cola = 0;
+  if(b && cola > 0){
+    var y10 = b.monthly * Math.pow(1 + cola/100, 10);
+    var y1 = b.monthly * (1 + cola/100);
+    $("res-cola").textContent = "Your assumption: " + cola + "% per year (not a calculated entitlement). At that assumed rate, this monthly benefit would be about " + fmt$(y1, true) + " after 1 year and about " + fmt$(y10, true) + " after 10 years. Your actual COLA, if any, is set by law and your service history — confirm with the Division of Retirement.";
+  } else if(b){
+    $("res-cola").textContent = "COLA assumption is 0% — the benefit above is shown flat. COLA depends on your service history and the law in effect when you retire; the app does not calculate your statutory COLA. Raise the assumption above to run a what-if.";
+  }
+  renderScenarios();
+}
+function renderScenarios(){
+  var out = $("scen-out");
+  var aY = parseFloat(state.scenA), bY = parseFloat(state.scenB);
+  var a = effectiveAFC();
+  if(!isFinite(aY) || !isFinite(bY) || !a.afc){ out.textContent = "Enter both scenarios (and an AFC above) to see the difference."; return; }
+  var rg = parseFloat(state.profile.reg)||0;
+  var bA = FRScalc.benefit(aY, rg, a.afc), bB = FRScalc.benefit(bY, rg, a.afc);
+  var hisA = FRScalc.his(aY + rg), hisB = FRScalc.his(bY + rg);
+  var dM = bB.monthly - bA.monthly, dA = bB.annual - bA.annual;
+  out.innerHTML = "<div>Scenario A (" + aY + " SR yrs): <strong>" + fmt$(bA.monthly, true) + "/mo</strong> (" + fmt$(bA.annual, false) + "/yr) + HIS " + fmt$(hisA, true) + "/mo</div>" +
+    "<div>Scenario B (" + bY + " SR yrs): <strong>" + fmt$(bB.monthly, true) + "/mo</strong> (" + fmt$(bB.annual, false) + "/yr) + HIS " + fmt$(hisB, true) + "/mo</div>" +
+    "<div>Difference (B − A): <strong>" + fmt$(dM, true) + "/mo</strong> · " + fmt$(dA, false) + "/yr, before HIS difference of " + fmt$(hisB - hisA, true) + "/mo. Estimates only, same AFC for both.</div>";
+}
+function renderDrop(){
+  var monthly = parseFloat(state.drop.monthly), months = parseFloat(state.drop.months), rate = parseFloat(state.drop.rate);
+  if(!isFinite(rate)) rate = 0;
+  var warn = "";
+  if(isFinite(months) && months > FRScalc.DROP_MAX_MONTHS) warn = "⚠ " + months + " months is beyond the 96-month maximum DROP participation. The projection below shows what you entered — a real DROP cannot run past 96 months from its begin date.";
+  if(isFinite(months) && months < 0) warn = "⚠ Months cannot be negative.";
+  $("d-warn").textContent = warn;
+  var end = FRScalc.addMonths(state.drop.begin, isFinite(months) ? months : 0);
+  $("drop-end").textContent = (state.drop.begin && isFinite(months)) ? FRScalc.dateToStr(end) : "—";
+  if(state.drop.begin && isFinite(months)){
+    var cd = FRScalc.countdown(today(), end);
+    $("drop-count").textContent = cd.past ? "Planned end date has passed (" + FRScalc.dateToStr(end) + ")" : cd.months + " months, " + cd.days + " days (" + cd.totalDays + " days total)";
+    var elapsed = FRScalc.wholeMonthsBetween(state.drop.begin, today());
+    var planned = Math.floor(months);
+    var upto = Math.min(elapsed, planned);
+    $("drop-today").textContent = isFinite(monthly) ? fmt$(FRScalc.dropBalance(monthly, upto, rate, 0), false) + "  (after " + upto + " monthly deposits)" : "—";
+  } else { $("drop-count").textContent = "—"; $("drop-today").textContent = "—"; }
+  if(isFinite(monthly) && isFinite(months) && months >= 0){
+    var p = FRScalc.dropProjection(monthly, months, rate);
+    $("drop-lump").textContent = fmt$(p.lump, false);
+    $("drop-deposits").textContent = fmt$(p.deposits, false);
+    $("drop-interest").textContent = fmt$(p.interest, false);
+  } else { $("drop-lump").textContent = "—"; $("drop-deposits").textContent = "—"; $("drop-interest").textContent = "—"; }
+}
+function renderChecklist(){
+  var boxes = document.querySelectorAll("[data-key]");
+  var done = 0, total = 0;
+  for(var i=0;i<boxes.length;i++){ total++; var k = boxes[i].getAttribute("data-key"); boxes[i].checked = !!state.checklist[k]; if(boxes[i].checked) done++; }
+  $("chk-count").textContent = total ? (done + " of " + total + " exit steps checked.") : "";
+}
+function renderMode(){
+  var acc = state.mode !== "drop";
+  $("accSection").classList.toggle("hidden", !acc);
+  $("dropSection").classList.toggle("hidden", acc);
+  $("mode-acc").classList.toggle("on", acc);
+  $("mode-drop").classList.toggle("on", !acc);
+}
+function renderAll(){ renderProfile(); renderAFC(); renderAccumulate(); renderDrop(); renderChecklist(); renderMode(); }
+
+function syncInputs(){
+  $("p-enroll").value = state.profile.enroll || ""; $("p-class").value = state.profile.cls || "SR";
+  $("p-sr").value = state.profile.sr; $("p-reg").value = state.profile.reg; $("p-dob").value = state.profile.dob || "";
+  $("afc-direct").value = state.afcDirect;
+  for(var i=0;i<8;i++){ $("sal-"+i).value = state.salaries[i] || ""; }
+  $("acc-cola").value = state.cola; $("scen-a").value = state.scenA; $("scen-b").value = state.scenB;
+  $("d-begin").value = state.drop.begin || ""; $("d-monthly").value = state.drop.monthly;
+  $("d-months").value = state.drop.months; $("d-rate").value = state.drop.rate;
+}
+function bind(id, ev, fn){ $(id).addEventListener(ev, fn); }
+function bindAll(){
+  bind("p-enroll", "input", function(){ state.profile.enroll = this.value; save(); renderProfile(); renderAFC(); renderAccumulate(); });
+  bind("p-class", "change", function(){ state.profile.cls = this.value; save(); renderEligibility(); });
+  bind("p-sr", "input", function(){ state.profile.sr = this.value; save(); renderProfile(); renderAccumulate(); });
+  bind("p-reg", "input", function(){ state.profile.reg = this.value; save(); renderProfile(); renderAccumulate(); });
+  bind("p-dob", "input", function(){ state.profile.dob = this.value; save(); renderEligibility(); });
+  bind("afc-direct", "input", function(){ state.afcDirect = this.value; save(); renderAFC(); renderAccumulate(); });
+  for(var i=0;i<8;i++){ (function(idx){ bind("sal-"+idx, "input", function(){ state.salaries[idx] = this.value; save(); renderAFC(); renderAccumulate(); }); })(i); }
+  bind("acc-cola", "input", function(){ state.cola = this.value; save(); renderAccumulate(); });
+  bind("scen-a", "input", function(){ state.scenA = this.value; save(); renderScenarios(); });
+  bind("scen-b", "input", function(){ state.scenB = this.value; save(); renderScenarios(); });
+  bind("mode-acc", "click", function(){ state.mode = "accumulate"; save(); renderMode(); });
+  bind("mode-drop", "click", function(){ state.mode = "drop"; save(); renderMode(); });
+  bind("d-begin", "input", function(){ state.drop.begin = this.value; save(); renderDrop(); });
+  bind("d-monthly", "input", function(){ state.drop.monthly = this.value; save(); renderDrop(); });
+  bind("d-months", "input", function(){ state.drop.months = this.value; save(); renderDrop(); });
+  bind("d-rate", "input", function(){ state.drop.rate = this.value; save(); renderDrop(); });
+  bind("d-carry", "click", function(){ var b = currentBenefit(); if(b){ state.drop.monthly = (Math.round(b.monthly * 100) / 100).toString(); $("d-monthly").value = state.drop.monthly; save(); renderDrop(); $("bk-msg").textContent = ""; } });
+  var boxes = document.querySelectorAll("[data-key]");
+  for(var j=0;j<boxes.length;j++){ (function(box){ box.addEventListener("change", function(){ state.checklist[box.getAttribute("data-key")] = box.checked; save(); renderChecklist(); }); })(boxes[j]); }
+  bind("bk-export", "click", function(){
+    var payload = { app: "frs-planner", kind: "frs-planner-backup", version: 1, exportedAt: new Date().toISOString(), state: state };
+    download("frs-planner-backup.json", JSON.stringify(payload, null, 2), "application/json");
+    $("bk-msg").textContent = "Backup downloaded — keep the file somewhere safe.";
+  });
+  bind("bk-import", "click", function(){
+    var f = $("bk-file").files && $("bk-file").files[0];
+    if(!f){ $("bk-msg").textContent = "Choose a backup file first."; return; }
+    var r = new FileReader();
+    r.onload = function(){ try{ var p = JSON.parse(r.result); var s = p && p.state ? p.state : p;
+      if(!s || s.version !== 1) throw new Error("bad");
+      state = s; if(!state.salaries || state.salaries.length !== 8) state.salaries = ["","","","","","","",""];
+      if(!state.checklist) state.checklist = {};
+      save(); syncInputs(); renderAll(); $("bk-msg").textContent = "Backup restored.";
+    }catch(e){ $("bk-msg").textContent = "That file is not a valid FRS Planner backup."; } };
+    r.readAsText(f);
+  });
+  bind("bk-clear", "click", function(){
+    if(!confirm("Erase all FRS Planner data on this device and start over?")) return;
+    state = defaultState(); save(); syncInputs(); renderAll(); $("bk-msg").textContent = "All data erased.";
+  });
+}
+function download(filename, text, type){
+  var blob = new Blob([text], { type: type });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a"); a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 500);
+}
+load(); bindAll(); syncInputs(); renderAll();
+</script>
+
+<nav class="bottom-nav" aria-label="Main">
+  <button type="button" data-nav="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span class="lbl">Profile</span></button>
+  <button type="button" data-nav="benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg><span class="lbl">Benefit</span></button>
+  <button type="button" data-nav="compare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="lbl">Compare</span></button>
+  <button type="button" data-nav="drop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span class="lbl">DROP</span></button>
+  <button type="button" id="moreBtn" aria-haspopup="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span class="lbl">More</span></button>
+</nav>
+
+<div class="scrim" id="moreScrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="More sections">
+    <div class="grab"></div>
+    <h3>More sections</h3>
+    <button class="sheet-item" type="button" data-nav="afc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></svg>AFC (average pay)</button>
+    <button class="sheet-item" type="button" data-nav="checklist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h11M10 12h11M10 18h11"/><path d="m3 6 1.5 1.5L7 5"/><path d="m3 12 1.5 1.5L7 11"/><path d="m3 18 1.5 1.5L7 17"/></svg>DROP exit checklist</button>
+    <button class="sheet-item" type="button" data-nav="backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Backup &amp; export</button>
+    <button class="btn secondary sheet-close" type="button" id="moreClose">Close</button>
+  </div>
+</div>
+
+<script>
+/* Mergify Design Standard v1 — transitions.js (classic script, no modules,
+   no dependencies — safe to inline into a single-file offline app).
+   Exposes window.MergifyMotion:
+     .reduced()                 -> true if user prefers reduced motion
+     .swap(updateFn)            -> View Transitions API screen swap w/ fallback
+     .flip(parentEl, mutateFn)  -> FLIP list animator (add/remove/reorder)
+     .countUp(el, to, suffix)   -> animated dashboard number
+     .toast(message)            -> standard toast
+   The full MIT @formkit/auto-animate is vendored next to this file as
+   auto-animate.mjs for builds that use a bundler/module loader. This FLIP
+   implementation is the equivalent for single-file apps (where an ESM
+   import can't be inlined as a classic script): it covers the standard's
+   actual use — list add/remove/reorder at ~250ms, transform/opacity only.
+   Animate transform + opacity only. Respect reduced motion everywhere. */
+(function () {
+  "use strict";
+  var mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function reduced() { return mq.matches; }
+
+  /* Screen swap: use the View Transitions API when present (Baseline 2025,
+     same-document), else run the update instantly. A running view
+     transition briefly blocks pointer input — keep updates synchronous
+     and fast; never wrap async/network work in swap(). */
+  function swap(updateFn) {
+    if (reduced() || typeof document.startViewTransition !== "function") {
+      updateFn();
+      return Promise.resolve();
+    }
+    try {
+      var vt = document.startViewTransition(function () { updateFn(); });
+      return (vt && vt.finished) ? vt.finished.catch(function () {}) : Promise.resolve();
+    } catch (e) { updateFn(); return Promise.resolve(); }
+  }
+
+  /* FLIP list animator. mutateFn() performs the DOM change (add, remove,
+     reorder children of parentEl). Surviving children glide from old to
+     new position; entering children rise in. Removed children are handled
+     by CSS fade-out only if the app keeps them one frame (see
+     motion.css .flip-leave) — the simple, robust default here is:
+     survivors glide, entrances animate, exits are instant.
+     For exit animations use the vendored AutoAnimate module instead. */
+  function flip(parent, mutateFn) {
+    if (reduced() || !parent) { mutateFn(); return; }
+    var first = new Map();
+    Array.prototype.forEach.call(parent.children, function (el) {
+      first.set(el, el.getBoundingClientRect());
+    });
+    mutateFn();
+    Array.prototype.forEach.call(parent.children, function (el) {
+      var f = first.get(el);
+      if (!f) { /* entering */
+        el.classList.add("flip-enter");
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { el.classList.remove("flip-enter"); });
+        });
+        el.classList.add("flip-item");
+        return;
+      }
+      var l = el.getBoundingClientRect();
+      var dx = f.left - l.left, dy = f.top - l.top;
+      if (dx || dy) {
+        el.classList.add("flip-item");
+        el.style.transform = "translate(" + dx + "px," + dy + "px)";
+        el.style.transition = "none";
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            el.style.transition = "";
+            el.style.transform = "";
+          });
+        });
+      }
+    });
+  }
+
+  function countUp(el, to, suffix) {
+    suffix = suffix || "";
+    if (reduced()) { el.textContent = to + suffix; return; }
+    var dur = 500, t0 = null, from = 0;
+    function step(ts) {
+      if (!t0) t0 = ts;
+      var p = Math.min(1, (ts - t0) / dur);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(from + (to - from) * eased) + suffix;
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  function toast(message) {
+    var wrap = document.querySelector(".toast-wrap");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.className = "toast-wrap";
+      document.body.appendChild(wrap);
+    }
+    var t = document.createElement("div");
+    t.className = "toast";
+    t.innerHTML = CHECK + "<span></span>";
+    t.lastChild.textContent = message;
+    wrap.appendChild(t);
+    setTimeout(function () {
+      t.style.transition = "opacity 200ms, transform 200ms";
+      t.style.opacity = "0"; t.style.transform = "translateY(8px)";
+      setTimeout(function () { t.remove(); }, 220);
+    }, 2200);
+  }
+
+  window.MergifyMotion = { reduced: reduced, swap: swap, flip: flip,
+                           countUp: countUp, toast: toast };
+})();
+</script>
+<script>
+/* Design Standard retrofit wiring: fixed bottom nav = section shortcuts for
+   this single-page app. Mode switches go through the app's OWN mode buttons
+   (mode-acc / mode-drop clicks), so no app logic is duplicated or changed;
+   the nav only scrolls and closes the sheet. Reduced-motion aware. */
+(function(){
+  "use strict";
+  var M = window.MergifyMotion;
+  var scrim = document.getElementById("moreScrim");
+  function closeSheet(){ if (scrim) scrim.hidden = true; }
+  function scrollTo(el){
+    if (el) el.scrollIntoView({ behavior: (M && M.reduced()) ? "auto" : "smooth", block: "start" });
+    closeSheet();
+  }
+  function go(kind){
+    if (kind === "benefit" || kind === "compare") document.getElementById("mode-acc").click();
+    if (kind === "drop" || kind === "checklist") document.getElementById("mode-drop").click();
+    var el = null;
+    if (kind === "profile") el = document.getElementById("profileCard");
+    else if (kind === "afc") el = document.getElementById("afcCard");
+    else if (kind === "benefit") el = document.getElementById("accSection");
+    else if (kind === "compare") el = document.querySelectorAll("#accSection .card")[1];
+    else if (kind === "drop") el = document.getElementById("dropSection");
+    else if (kind === "checklist") el = document.querySelectorAll("#dropSection .card")[1];
+    else if (kind === "backup") el = document.getElementById("bk-export").closest(".card");
+    scrollTo(el);
+  }
+  document.querySelectorAll("[data-nav]").forEach(function(b){
+    b.addEventListener("click", function(){ go(b.getAttribute("data-nav")); });
+  });
+  var moreBtn = document.getElementById("moreBtn");
+  if (moreBtn) moreBtn.addEventListener("click", function(){ if (scrim) scrim.hidden = false; });
+  var closeBtn = document.getElementById("moreClose");
+  if (closeBtn) closeBtn.addEventListener("click", closeSheet);
+  if (scrim) scrim.addEventListener("click", function(e){ if (e.target === scrim) closeSheet(); });
+})();
+</script>
+
+<script>
+/* ===== Play In-App Review prompt (v1.1.0) =====
+   Asks for a Play rating at most once per app version, and only after
+   the user completes real work in this session — a benefit estimate, a
+   scenario comparison, or a DROP projection — and only from the second
+   launch onward. Never on first launch, never at startup, never in the
+   middle of typing: the check runs after a render that follows the
+   user's own input, and the native call is delayed ~900 ms so the
+   result they just produced is on screen first. Play's own quota
+   decides whether anything is actually shown. Where the native bridge
+   or Play services are unavailable (preview builds, no Play Store)
+   this is a silent no-op. */
+(function(){
+  "use strict";
+  var APP_VERSION = "1.1.0";
+  var K_LAUNCH = "frsReview.launches", K_VER = "frsReview.promptedVersion";
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+  var launches = parseInt(lsGet(K_LAUNCH) || "0", 10);
+  if(!isFinite(launches) || launches < 0) launches = 0;
+  launches++; lsSet(K_LAUNCH, String(launches));
+  function benefitDone(){
+    try{
+      var yrs = (parseFloat(state.profile.sr) || 0) + (parseFloat(state.profile.reg) || 0);
+      return !!currentBenefit() && yrs > 0;
+    }catch(e){ return false; }
+  }
+  function scenarioDone(){
+    try{
+      var a = effectiveAFC();
+      return isFinite(parseFloat(state.scenA)) && isFinite(parseFloat(state.scenB)) && !!a.afc;
+    }catch(e){ return false; }
+  }
+  function dropDone(){
+    try{
+      var m = parseFloat(state.drop.monthly), n = parseFloat(state.drop.months);
+      return !!state.drop.begin && isFinite(m) && isFinite(n) && n >= 0;
+    }catch(e){ return false; }
+  }
+  /* Baseline = what was already complete when this launch rendered, so
+     a returning user's saved numbers never prompt at startup; only a
+     fresh completion in this session can. */
+  var base = { benefit: benefitDone(), scenario: scenarioDone(), drop: dropDone() };
+  var fired = false;
+  function maybePrompt(){
+    if(fired) return;
+    if(launches < 2) return;                        /* never on first launch */
+    if(lsGet(K_VER) === APP_VERSION) return;        /* once per version */
+    if(!(window.ReviewBridge && ReviewBridge.requestReview)) return;  /* silent no-op */
+    fired = true;
+    lsSet(K_VER, APP_VERSION);                      /* set before calling: no double-fire */
+    setTimeout(function(){ try{ ReviewBridge.requestReview(); }catch(e){} }, 900);
+  }
+  function check(){
+    var b = benefitDone(), s = scenarioDone(), d = dropDone();
+    if((b && !base.benefit) || (s && !base.scenario) || (d && !base.drop)) maybePrompt();
+    base.benefit = b; base.scenario = s; base.drop = d;
+  }
+  ["renderAccumulate", "renderScenarios", "renderDrop"].forEach(function(name){
+    var orig = window[name];
+    if(typeof orig === "function"){
+      window[name] = function(){ var r = orig.apply(this, arguments); check(); return r; };
+    }
+  });
+  window.__frsReviewCheck = check;  /* QC harness hook */
+})();
+</script>
+</body>
+</html>

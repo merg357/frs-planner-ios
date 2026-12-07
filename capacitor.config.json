@@ -1,0 +1,6 @@
+{
+  "appId": "com.mergifystudios.frsplanner",
+  "appName": "FRS Planner",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
